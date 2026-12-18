@@ -38,15 +38,28 @@ export function mountRule71Fixture(doc) {
   const summary = doc.getElementById('summary');
   const detail = doc.getElementById('detail');
   const scheme = doc.getElementById('scheme');
+  const controls = doc.getElementById('scene-controls');
+  let generation = 0;
+  let activeKey = null;
+
+  const clear = () => {
+    scheme.replaceChildren();
+    controls.replaceChildren();
+    delete detail.dataset.stepId;
+    delete scheme.dataset.traceId;
+  };
 
   const select = (key) => {
-    const view = adaptRule71Trace(traceRule71(cases.get(key)));
+    const input = cases.get(key);
+    if (!input) return;
+    const token = ++generation;
+    const view = adaptRule71Trace(traceRule71(input));
+    activeKey = key;
     for (const button of buttons) {
       button.setAttribute('aria-pressed', String(button.getAttribute('data-case') === key));
     }
-    scheme.replaceChildren();
+    clear();
     scheme.dataset.traceId = view.traceId;
-    delete detail.dataset.stepId;
 
     if (view.status === 'no_match') {
       summary.textContent = 'Шаг не применяется.';
@@ -62,16 +75,47 @@ export function mountRule71Fixture(doc) {
     const textStep = view.text.steps[0];
     const schemeStep = view.twoD.steps[0];
     const { target, trigger } = textStep;
-    summary.textContent = 'Правило ' + textStep.rule + '. Итог: ' + view.text.result + '.';
-    detail.dataset.stepId = textStep.stepId;
     const boundary = view.twoD.boundary;
+    const inputLabel = boundary === 'compound' ? 'Запись входных компонентов' : 'Исходная форма';
     const boundaryText = boundary === 'word' ? 'Между словами остаётся пробел.' : 'Результат пишется слитно.';
-    detail.textContent = 'Меняется ' + target.from + ' → ' + target.to +
-      '; причина — следующий звонкий ' + trigger.glyph + '. ' + boundaryText;
-    appendFrame(doc, scheme, schemeStep.stepId, boundary, 'До', schemeStep.before,
-      'До: ' + textStep.before + '. Меняется ' + target.from + '; причина — ' + trigger.glyph + '.');
-    appendFrame(doc, scheme, schemeStep.stepId, boundary, 'После', schemeStep.after,
-      'После: ' + textStep.after + '. Результат замены — ' + target.to + '.');
+
+    const render = (phase) => {
+      const before = phase === 'before';
+      const label = before ? inputLabel : 'Вычисленный итог';
+      summary.textContent = label + ': ' + textStep[phase] + '.';
+      detail.dataset.stepId = textStep.stepId;
+      detail.textContent = 'Правило ' + textStep.rule + ': ' +
+        (before ? 'предстоящая замена ' : 'применена замена ') +
+        target.from + ' → ' + target.to + '; причина — следующий звонкий ' +
+        trigger.glyph + '. ' + boundaryText;
+      scheme.replaceChildren();
+      appendFrame(doc, scheme, schemeStep.stepId, boundary, label, schemeStep[phase],
+        label + ': ' + textStep[phase] + '. ' +
+        (before ? 'Цель: ' + target.from : 'Результат замены: ' + target.to) +
+        '; влияет ' + trigger.glyph + '.');
+    };
+
+    const addControl = (action, label, onClick) => {
+      const button = doc.createElement('button');
+      button.type = 'button';
+      button.dataset.action = action;
+      button.textContent = label;
+      button.addEventListener('click', () => {
+        if (token === generation && activeKey === key) onClick();
+      });
+      controls.append(button);
+    };
+    addControl('apply', 'Показать шаг', () => render('after'));
+    addControl('back', 'Назад', () => render('before'));
+    addControl('close', 'Закрыть схему', () => {
+      ++generation;
+      activeKey = null;
+      clear();
+      summary.textContent = 'Схема закрыта. ' + inputLabel + ': ' + textStep.before + '.';
+      detail.textContent = 'Чтобы открыть схему снова, выберите тестовый случай.';
+      buttons.find((button) => button.getAttribute('data-case') === key)?.focus();
+    });
+    render('before');
   };
   for (const button of buttons) {
     button.addEventListener('click', () => select(button.getAttribute('data-case')));
