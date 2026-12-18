@@ -40,3 +40,30 @@ test('a wrong expected step or unexpectedly unsupported result fails the replay'
   assert.equal(report.rows[1].actual.outcome, 'unsupported');
   assert.equal(report.rows[3].status, 'unsupported');
 });
+
+test('source cannot be substituted even if T-READY trace matches', () => {
+  const cases = makeCases();
+  cases.find((row) => row.id === 'T-READY').source = 'предположение';
+  const report = runRegistry(cases);
+  const row = report.rows.find((item) => item.id === 'T-READY');
+  assert.deepEqual(row.actual, row.expected);
+  assert.equal(report.ok, false);
+  assert.equal(row.status, 'fail');
+  assert.deepEqual(row.anchorIssues, ['source_mismatch']);
+  assert.match(row.anchor.source, /data\.js#L736-L749$/);
+});
+
+test('a positive required ID cannot be demoted to a self-consistent unsupported', () => {
+  const cases = makeCases();
+  const target = cases.find((row) => row.id === 'T-READY');
+  delete target.input.preparedBy;
+  target.expected = structuredClone(cases.find((row) => row.id === 'T-UNPREPARED').expected);
+  const report = runRegistry(cases);
+  const row = report.rows.find((item) => item.id === 'T-READY');
+  assert.deepEqual(row.actual, row.expected);
+  assert.equal(report.ok, false);
+  assert.equal(row.status, 'fail');
+  assert.equal(row.anchor.outcome, 'applied');
+  assert.deepEqual(row.anchorIssues, ['expected_outcome_mismatch', 'actual_outcome_mismatch']);
+  assert.equal(report.rows.find((item) => item.id === 'T-UNPREPARED').status, 'unsupported');
+});
