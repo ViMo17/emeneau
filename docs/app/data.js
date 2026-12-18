@@ -804,7 +804,7 @@ EXAMPLES[61] = [{
   // истинной геминации (n→nn) — новая операция движка `bud`
   // («отпочкование»), визуально проверено пользователем на тестовом
   // полигоне (test-slot-engine-rule61.html) перед интеграцией.
-  module: './examples/rule61-hasann agacchat-slots.js',
+  module: './examples/rule61-hasannagacchat-slots.js',
   roleDemo: { steps: [
     { tag: '61', type: 'double', source: 'na', glossaryTerm: 'геминация',
       text: 'После краткого простого гласного конечный назальный (здесь n) удваивается перед следующим гласным.' }
