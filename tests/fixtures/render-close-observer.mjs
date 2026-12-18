@@ -26,13 +26,21 @@ export function makeCloseObserver(now) {
   function open(generation) {
     clock();
     if (generations.has(generation)) throw new Error('duplicate_generation');
-    generations.set(generation, { closeAt: null, startedAt: null, lastTick: null, ticks: 0, completedWindow: null, lateFrames: [] });
+    generations.set(generation, { closeStartAt: null, closeAt: null, firstFrameBeforeClose: null, startedAt: null, lastTick: null, ticks: 0, completedWindow: null, lateFrames: [] });
+  }
+
+  function closeStart(generation) {
+    const t = clock();
+    const item = get(generation);
+    if (item.closeStartAt !== null) throw new Error('duplicate_close_start');
+    item.closeStartAt = t;
   }
 
   function closeEnd(generation) {
     const t = clock();
     const item = get(generation);
     if (item.closeAt !== null) throw new Error('duplicate_close');
+    if (item.closeStartAt === null) throw new Error('close_start_missing');
     item.closeAt = t;
     resetWindow(item, foreground ? t : null);
   }
@@ -43,6 +51,7 @@ export function makeCloseObserver(now) {
     // Call order matters: a submission after closeEnd at the same timestamp
     // still belongs to a closed generation, even after another one opens.
     if (item.closeAt !== null) item.lateFrames.push(t);
+    else if (item.closeStartAt === null && item.firstFrameBeforeClose === null) item.firstFrameBeforeClose = t;
   }
 
   function visibilityChanged(isForeground) {
@@ -82,8 +91,11 @@ export function makeCloseObserver(now) {
       return { ok: false, status: 'error', reason: 'insufficient_foreground_window',
         observedMs, ticks: item.ticks };
     }
+    if (item.firstFrameBeforeClose === null) {
+      return { ok: false, status: 'cancelled', reason: 'before_first_frame', ...item.completedWindow };
+    }
     return { ok: true, status: 'pass', ...item.completedWindow };
   }
 
-  return { open, closeEnd, frameSubmitted, visibilityChanged, observerTick, report };
+  return { open, closeStart, closeEnd, frameSubmitted, visibilityChanged, observerTick, report };
 }
