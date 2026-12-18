@@ -12,11 +12,12 @@ test('no closed-generation submissions over two seconds and 120 foreground ticks
   const { observer: o, at } = makeFake();
   at(0, o.open, 'A');
   at(1, o.frameSubmitted, 'A');
+  at(9, o.closeStart, 'A');
   at(10, o.closeEnd, 'A');
   at(11, o.open, 'B');
   at(12, o.frameSubmitted, 'B');
-  for (let i = 1; i <= 120; i++) at(10 + i * 17, o.observerTick);
-  assert.deepEqual(o.report('A'), { ok: true, status: 'pass', observedMs: 2040, ticks: 120 });
+  for (let i = 1; i <= 120; i++) at(10 + i * 2000 / 120, o.observerTick);
+  assert.deepEqual(o.report('A'), { ok: true, status: 'pass', observedMs: 2000, ticks: 120 });
   at(2150, o.visibilityChanged, false);
   assert.equal(o.report('A').status, 'pass'); // an already observed window persists
 });
@@ -24,6 +25,7 @@ test('no closed-generation submissions over two seconds and 120 foreground ticks
 test('a late frame of the old generation fails even after the new opening', () => {
   const { observer: o, at } = makeFake();
   at(0, o.open, 'A');
+  at(9, o.closeStart, 'A');
   at(10, o.closeEnd, 'A');
   at(10, o.open, 'B');
   at(10, o.frameSubmitted, 'B');
@@ -38,6 +40,7 @@ test('a short, sparse or interrupted foreground window is a separate error, neve
     const { observer: o, at } = makeFake();
     at(0, o.open, 'A');
     assert.equal(o.report('A').reason, 'close_end_missing');
+    at(0, o.closeStart, 'A');
     at(0, o.closeEnd, 'A');
     for (let i = 1; i <= ticks; i++) at(i * interval, o.observerTick);
     assert.deepEqual(o.report('A'), { ok: false, status: 'error', reason: 'insufficient_foreground_window',
@@ -45,6 +48,7 @@ test('a short, sparse or interrupted foreground window is a separate error, neve
   }
   const { observer: o, at } = makeFake();
   at(0, o.open, 'A');
+  at(0, o.closeStart, 'A');
   at(0, o.closeEnd, 'A');
   for (let i = 1; i <= 70; i++) at(i * 17, o.observerTick);
   at(1200, o.visibilityChanged, false);
@@ -54,4 +58,20 @@ test('a short, sparse or interrupted foreground window is a separate error, neve
   at(5850, o.observerTick); // duplicate time is not another foreground tick
   assert.deepEqual(o.report('A'), { ok: false, status: 'error', reason: 'insufficient_foreground_window',
     observedMs: 850, ticks: 50 });
+});
+
+test('no pre-close A frame is cancellation, not a full-stop pass', () => {
+  for (const duringClose of [false, true]) {
+    const { observer: o, at } = makeFake();
+    at(0, o.open, 'A');
+    at(8, o.open, 'B');
+    at(8, o.frameSubmitted, 'B');
+    at(9, o.closeStart, 'A');
+    if (duringClose) at(9, o.frameSubmitted, 'A');
+    at(10, o.closeEnd, 'A');
+    at(11, o.frameSubmitted, 'B');
+    for (let i = 1; i <= 120; i++) at(10 + i * 2000 / 120, o.observerTick);
+    assert.deepEqual(o.report('A'), { ok: false, status: 'cancelled', reason: 'before_first_frame',
+      observedMs: 2000, ticks: 120 });
+  }
 });
