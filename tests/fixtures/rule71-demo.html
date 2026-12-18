@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Тест §71: текст и 2D из одной трассы</title>
+  <style>
+    body { font: 1rem/1.5 system-ui, sans-serif; max-width: 48rem; margin: auto; padding: 1rem; }
+    .controls, .frame, .part { display: flex; flex-wrap: wrap; align-items: baseline; }
+    .controls { gap: .5rem; }
+    button { font: inherit; padding: .5rem .75rem; border: 1px solid; border-radius: .25rem; }
+    button[aria-pressed="true"] { font-weight: bold; text-decoration: underline; }
+    button:focus-visible { outline: .2rem solid currentColor; outline-offset: .15rem; }
+    .frame[data-boundary="word"] { column-gap: 1em; }
+    .frame { row-gap: .1em; font-size: 1.25em; }
+    .target { font-weight: 700; text-decoration: underline; }
+    .trigger { outline: 1px dashed; outline-offset: -1px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Тест §71: текст и 2D из одной трассы</h1>
+    <p>Автономный демонстратор. 3D не запускается; ниже только текст и схема 2D.</p>
+    <div class="controls" role="group" aria-label="Выбрать тестовый случай">
+      <button type="button" data-case="compound" aria-pressed="false">Составная форма</button>
+      <button type="button" data-case="word" aria-pressed="false">Два слова</button>
+      <button type="button" data-case="negative" aria-pressed="false">Глухой соседний звук</button>
+      <button type="button" data-case="unsupported" aria-pressed="false">Неподдерживаемый случай</button>
+    </div>
+    <p id="summary" role="status"></p>
+    <p id="detail"></p>
+    <section aria-labelledby="scheme-title">
+      <h2 id="scheme-title">Схема 2D</h2>
+      <p>Подчёркнутый знак меняется; знак в пунктирной рамке вызывает изменение. Оба названы и в подписи.</p>
+      <div id="scheme"></div>
+    </section>
+  </main>
+  <script type="module" src="./rule71-demo.mjs"></script>
+</body>
+</html>
