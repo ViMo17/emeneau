@@ -5,10 +5,17 @@ import { traceRule71 } from '../docs/app/lib/sandhi-rule71.js';
 import { traceTReady } from './fixtures/rule71-t-ready.mjs';
 
 const CODE = 'https://github.com/ViMo17/emeneau/blob/8a37f3b4aa00c076c564c015e2e9faa87eb4a029/docs/app/data.js';
-const REQUIRED = Object.freeze([
-  'KP-ABJA', 'KP-VAG-ASTI', 'KP-VOICELESS', 'KP-BOUNDARY',
-  'T-READY', 'T-UNPREPARED', 'T-OTHER-CONTEXT',
+// Independent admission policy. Scenario inputs/expectations never set these.
+const anchors = new Map([
+  ['KP-ABJA', { source: CODE + '#L1010-L1018', outcome: 'applied', runner: 'kp' }],
+  ['KP-VAG-ASTI', { source: CODE + '#L1019-L1035', outcome: 'applied', runner: 'kp' }],
+  ['KP-VOICELESS', { source: 'synthetic', outcome: 'no_match', runner: 'kp' }],
+  ['KP-BOUNDARY', { source: 'synthetic', outcome: 'unsupported', runner: 'kp' }],
+  ['T-READY', { source: CODE + '#L736-L749', outcome: 'applied', runner: 't' }],
+  ['T-UNPREPARED', { source: 'synthetic', outcome: 'unsupported', runner: 't' }],
+  ['T-OTHER-CONTEXT', { source: 'synthetic', outcome: 'unsupported', runner: 't' }],
 ]);
+const REQUIRED = [...anchors.keys()];
 const prepared = {
   left: ['t', 'a', 't'], right: ['dh', 'i', 'r', 'a', 'ṇ', 'y', 'a', 'm'],
   boundary: 'word', preparedBy: 70,
@@ -73,6 +80,11 @@ export function runRegistry(entries = makeCases()) {
     }
     seen.add(id);
     const { source, expected, runner, input } = entry;
+    const anchor = anchors.get(id);
+    const anchorIssues = [];
+    if (source !== anchor.source) anchorIssues.push('source_mismatch');
+    if (expected?.outcome !== anchor.outcome) anchorIssues.push('expected_outcome_mismatch');
+    if (runner !== anchor.runner) anchorIssues.push('runner_mismatch');
     let actual = null;
     let error = null;
     try {
@@ -83,9 +95,11 @@ export function runRegistry(entries = makeCases()) {
     } catch (problem) {
       error = String(problem.message ?? problem);
     }
-    const matched = error === null && isDeepStrictEqual(expected, actual);
+    if (actual && actual.outcome !== anchor.outcome) anchorIssues.push('actual_outcome_mismatch');
+    const matched = anchorIssues.length === 0 && error === null && isDeepStrictEqual(expected, actual);
     const status = !matched ? 'fail' : actual.outcome === 'unsupported' ? 'unsupported' : 'pass';
-    rows.push({ id, source: source ?? null, status, expected: expected ?? null, actual, error });
+    rows.push({ id, source: source ?? null, status, anchor: { ...anchor }, anchorIssues,
+      expected: expected ?? null, actual, error });
   }
   for (const id of REQUIRED) {
     if (!seen.has(id)) issues.push({ kind: 'missing_id', id });
