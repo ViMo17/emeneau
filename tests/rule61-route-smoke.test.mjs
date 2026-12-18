@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFile } from 'node:fs/promises';
 import { EXAMPLES } from '../docs/app/data.js';
 import { computeWordGroups } from '../docs/app/lib/slot-engine-words.js';
 
@@ -16,6 +17,16 @@ test('§61 card resolves to an ES module exporting mount and the rule data', asy
   assert.equal(typeof mod.mount, 'function');
   assert.deepEqual(mod.data.steps.map((step) => step.ruleNum), [61]);
   assert.match(example.desc, /→ hasann agacchat /);
+});
+
+test('§61 standalone HTML and product card resolve the same module', async () => {
+  const polygon = new URL('../docs/app/test-slot-engine-rule61.html', import.meta.url);
+  const markup = await readFile(polygon, 'utf8');
+  const ref = markup.match(/import\s+\{\s*mount\s*\}\s+from\s+['"]([^'"]+)['"]/u)?.[1];
+  assert.ok(ref, 'standalone module import missing');
+  const url = new URL(ref, polygon).href;
+  assert.equal(url, new URL(example.module, importer).href);
+  assert.equal((await import(url)).mount, (await loadExample()).mount);
 });
 
 const strictBoundary = process.env.STRICT_RULE61_BOUNDARY === '1';
