@@ -65,7 +65,11 @@ export function attachPauseDebug(handle) {
     if (!ctx) { dumpEl.textContent = '(нет window.__slotDebug — движок ещё не смонтирован)'; return; }
     const elapsed = handle.getElapsed();
     const lines = [`elapsed = ${elapsed.toFixed(0)} мс   (${handle.paused ? 'ПАУЗА' : 'идёт'})`, ''];
-    const slots = Object.keys(ctx.cubes).map(Number).sort((a, b) => a - b);
+    // В отстойнике split/elide есть временные строковые ключи, не слоты.
+    const slots = Object.keys(ctx.cubes)
+      .filter(key => /^(?:0|[1-9]\d*)$/u.test(key))
+      .map(Number)
+      .sort((a, b) => a - b);
     for (const slot of slots) {
       const cube = ctx.cubes[slot];
       const mats = Array.isArray(cube.mesh.material) ? cube.mesh.material : [cube.mesh.material];
