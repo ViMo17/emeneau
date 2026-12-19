@@ -81,6 +81,25 @@ test('the step handler does not swallow a genuine engine error', () => {
     handlers.get('error')({ message: engineError.message }); // browser event stand-in
     const banner = nodes.get('pd-error');
     assert.equal(banner.hidden, false);
-    assert.match(banner.textContent, /engine failure sentinel/u);
+    assert.equal(banner.textContent, 'JS-ошибка: engine failure sentinel');
+  });
+});
+
+test('error banner reports only the source coordinates provided by the browser', () => {
+  withDiagnostics({}, ({ nodes, handlers }) => {
+    attachPauseDebug({ getElapsed: () => 0 });
+    const receiveError = handlers.get('error');
+    const banner = nodes.get('pd-error');
+    receiveError({
+      message: 'Cannot read properties of undefined',
+      filename: 'https://example.test/app/test-pause-debug.js?rev=15#point',
+      lineno: 71,
+      colno: 39,
+    });
+    assert.equal(banner.textContent,
+      'JS-ошибка: Cannot read properties of undefined (test-pause-debug.js, строка 71, столбец 39)');
+    receiveError({ message: '', filename: '', lineno: 0, colno: 0 });
+    assert.equal(banner.textContent, 'JS-ошибка: браузер не передал сообщение об ошибке');
+    assert.equal(banner.hidden, false);
   });
 });
