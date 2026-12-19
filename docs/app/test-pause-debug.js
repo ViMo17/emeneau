@@ -10,22 +10,25 @@
 export function attachPauseDebug(handle) {
   injectStyles();
 
-  // Баннер ошибки — ES-модули кешируются браузером как обычные файлы; при
-  // повторных пушах во время расследования старая версия slot-engine-*.js
-  // может остаться закешированной, пока страница уже новая (реальный
-  // случай: handle.pause/getElapsed оказались not a function, хотя код на
-  // GitHub уже содержал эти методы). Без этого баннера такая ошибка видна
-  // только в консоли DevTools — теперь видна сразу на экране, со ссылкой
-  // на решение (жёсткий рефреш).
+  // Показываем сведения браузера, не предполагая причину ошибки.
   const errBanner = document.createElement('div');
   errBanner.id = 'pd-error';
   errBanner.hidden = true;
   document.body.appendChild(errBanner);
   window.addEventListener('error', e => {
+    const filename = typeof e.filename === 'string'
+      ? e.filename.split(/[?#]/u)[0].split(/[\\/]/u).at(-1)
+      : '';
+    const location = [];
+    if (filename) location.push(filename);
+    if (Number.isInteger(e.lineno) && e.lineno > 0) location.push('строка ' + e.lineno);
+    if (Number.isInteger(e.colno) && e.colno > 0) location.push('столбец ' + e.colno);
+    const message = typeof e.message === 'string' && e.message.trim()
+      ? e.message
+      : 'браузер не передал сообщение об ошибке';
     errBanner.hidden = false;
-    errBanner.textContent = 'JS-ошибка: ' + e.message + ' — попробуйте жёсткий '
-      + 'рефреш (Ctrl+Shift+R): вероятно, в кеше браузера старая версия '
-      + 'одного из lib/slot-engine-*.js.';
+    errBanner.textContent = 'JS-ошибка: ' + message
+      + (location.length ? ' (' + location.join(', ') + ')' : '');
   });
 
   const bar = document.createElement('div');
