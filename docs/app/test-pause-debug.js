@@ -88,7 +88,8 @@ export function attachPauseDebug(handle) {
         `          грань 4 (лицевая) — side=${front.side} blending=${front.blending} depthWrite=${front.depthWrite} depthTest=${front.depthTest} alphaTest=${front.alphaTest} colorHex=#${front.color.getHexString()} map.premultiplyAlpha=${front.map ? front.map.premultiplyAlpha : 'нет map'} needsUpdate=${front.needsUpdate}`,
       );
     }
-    dumpEl.textContent = lines.join('\n');
+    const nextDump = lines.join('\n');
+    if (dumpEl.textContent !== nextDump) dumpEl.textContent = nextDump;
   }
 
   btnPause.addEventListener('click', () => {
@@ -120,7 +121,7 @@ function injectStyles() {
       background:rgba(0,0,0,.45); color:#E6E1D2; cursor:pointer; }
     #pause-bar button:hover { background:rgba(0,0,0,.65); }
     #pause-bar button:disabled { opacity:.35; cursor:default; }
-    #pd-dump { position:fixed; bottom:10px; left:10px; right:10px; z-index:10;
+    #pd-dump { position:relative; margin:10px; box-sizing:border-box;
       font-family:'SFMono-Regular',Consolas,monospace; font-size:11px; line-height:1.5;
       color:#E6E1D2; background:rgba(0,0,0,.55); padding:8px 12px; border-radius:6px;
       max-height:38vh; overflow:auto; white-space:pre; }
